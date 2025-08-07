@@ -40,15 +40,35 @@ document.getElementById("autofillBtn").addEventListener("click", async () => {
       active: true,
       currentWindow: true,
     });
-
     chrome.scripting.executeScript({
       target: { tabId: tab.id },
       func: (data) => {
         for (let key in data) {
           const input = document.querySelector(`[name="${key}"]`);
+          const value = data[key];
+
           if (input) {
-            input.value = data[key];
-            input.dispatchEvent(new Event("input", { bubbles: true }));
+            if (input.tagName === "SELECT") {
+              let found = false;
+              for (let option of input.options) {
+                if (
+                  option.value.toLowerCase() === value.toLowerCase() ||
+                  option.text.toLowerCase() === value.toLowerCase()
+                ) {
+                  input.value = option.value;
+                  input.dispatchEvent(new Event("change", { bubbles: true }));
+                  found = true;
+                  break;
+                }
+              }
+              if (!found) {
+                input.value = value;
+                input.dispatchEvent(new Event("change", { bubbles: true }));
+              }
+            } else {
+              input.value = value;
+              input.dispatchEvent(new Event("input", { bubbles: true }));
+            }
           }
         }
       },
